@@ -37,7 +37,7 @@ jobs:
           username: ${{ secrets.RADICENTER_FTP_USERNAME }}
           password: ${{ secrets.RADICENTER_FTP_PASSWORD }}
           protocol: ftps
-          server-dir: test/
+          server-dir: /domains/marein.ee/public_html/test/
           exclude: |
             **/.git*
             **/.git*/**
