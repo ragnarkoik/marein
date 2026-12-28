@@ -1,0 +1,65 @@
+name: Deploy live site to Radicenter
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_live:
+        description: Confirm upload to the public website
+        required: true
+        type: boolean
+        default: false
+  push:
+    tags:
+      - deploy-live-*
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radicenter-live-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to the public_html root
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require explicit confirmation for manual runs
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CONFIRM_LIVE: ${{ inputs.confirm_live }}
+        run: |
+          if [ "$CONFIRM_LIVE" != "true" ]; then
+            echo "Set confirm_live to true to deploy the public website." >&2
+            exit 1
+          fi
+
+      - name: Check out the selected revision
+        uses: actions/checkout@v4
+
+      - name: Check Radicenter credentials
+        env:
+          FTP_USERNAME: ${{ secrets.RADICENTER_FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.RADICENTER_FTP_PASSWORD }}
+        run: |
+          if [ -z "$FTP_USERNAME" ] || [ -z "$FTP_PASSWORD" ]; then
+            echo "Add RADICENTER_FTP_USERNAME and RADICENTER_FTP_PASSWORD in repository Actions secrets." >&2
+            exit 1
+          fi
+
+      - name: Deploy website files to the live root
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ftp.mulgiarvutid.ee
+          username: ${{ secrets.RADICENTER_FTP_USERNAME }}
+          password: ${{ secrets.RADICENTER_FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          timeout: 180000
+          server-dir: ./
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            .github/**
+            README.md
