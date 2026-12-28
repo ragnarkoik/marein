@@ -35,15 +35,29 @@ jobs:
           FTP_USERNAME: ${{ secrets.RADICENTER_FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.RADICENTER_FTP_PASSWORD }}
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lftp
+          export FTP_USERNAME
+          export FTP_PASSWORD
+          export LFTP_PASSWORD="$FTP_PASSWORD"
+          lftp --norc --env-password -u "$FTP_USERNAME" ftp.mulgiarvutid.ee <<'FTP'
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set ssl:verify-certificate no
+          set net:max-retries 1
+          set net:timeout 20
           echo "FTP home directory:"
-          curl --silent --show-error --ftp-ssl --insecure \
-            --user "$FTP_USERNAME:$FTP_PASSWORD" \
-            --list-only "ftp://ftp.mulgiarvutid.ee/"
+          pwd
+          cls -1
+          echo "Domains directory:"
+          cls -1 /domains 2>/dev/null || true
+          echo "Marein path:"
+          cls -1 /domains/marein.ee/public_html 2>/dev/null || true
+          echo "Marein test path:"
+          cls -1 /domains/marein.ee/public_html/test 2>/dev/null || true
+          quit
+          FTP
           echo
-          echo "Expected test directory:"
-          curl --silent --show-error --ftp-ssl --insecure \
-            --user "$FTP_USERNAME:$FTP_PASSWORD" \
-            --list-only "ftp://ftp.mulgiarvutid.ee/domains/marein.ee/public_html/test/"
 
       - name: Deploy website files to the test folder
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
