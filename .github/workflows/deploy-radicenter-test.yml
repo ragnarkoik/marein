@@ -1,0 +1,46 @@
+name: Deploy test site to Radicenter
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - index.html
+      - images/**
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to the isolated test folder
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the site
+        uses: actions/checkout@v4
+
+      - name: Check Radicenter credentials
+        env:
+          FTP_USERNAME: ${{ secrets.RADICENTER_FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.RADICENTER_FTP_PASSWORD }}
+        run: |
+          if [ -z "$FTP_USERNAME" ] || [ -z "$FTP_PASSWORD" ]; then
+            echo "Add RADICENTER_FTP_USERNAME and RADICENTER_FTP_PASSWORD in repository Actions secrets." >&2
+            exit 1
+          fi
+
+      - name: Deploy website files to the test folder
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ftp.mulgiarvutid.ee
+          username: ${{ secrets.RADICENTER_FTP_USERNAME }}
+          password: ${{ secrets.RADICENTER_FTP_PASSWORD }}
+          protocol: ftps
+          server-dir: test/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            .github/**
+            README.md
