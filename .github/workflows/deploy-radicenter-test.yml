@@ -30,6 +30,21 @@ jobs:
             exit 1
           fi
 
+      - name: Diagnose FTPS directories
+        env:
+          FTP_USERNAME: ${{ secrets.RADICENTER_FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.RADICENTER_FTP_PASSWORD }}
+        run: |
+          echo "FTP home directory:"
+          curl --silent --show-error --ftp-ssl --insecure \
+            --user "$FTP_USERNAME:$FTP_PASSWORD" \
+            --list-only "ftp://ftp.mulgiarvutid.ee/"
+          echo
+          echo "Expected test directory:"
+          curl --silent --show-error --ftp-ssl --insecure \
+            --user "$FTP_USERNAME:$FTP_PASSWORD" \
+            --list-only "ftp://ftp.mulgiarvutid.ee/domains/marein.ee/public_html/test/"
+
       - name: Deploy website files to the test folder
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
