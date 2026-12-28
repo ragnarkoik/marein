@@ -30,26 +30,6 @@ jobs:
             exit 1
           fi
 
-      - name: Diagnose FTPS directories
-        env:
-          FTP_USERNAME: ${{ secrets.RADICENTER_FTP_USERNAME }}
-          FTP_PASSWORD: ${{ secrets.RADICENTER_FTP_PASSWORD }}
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq lftp
-          lftp --norc -u "$FTP_USERNAME,$FTP_PASSWORD" -e "
-            set ftp:ssl-force true;
-            set ftp:ssl-protect-data true;
-            set ssl:verify-certificate no;
-            set net:max-retries 1;
-            set net:timeout 30;
-            pwd;
-            cls -1;
-            cls -1 /domains;
-            cls -1 /domains/marein.ee/public_html;
-            quit
-          " ftps://ftp.mulgiarvutid.ee
-
       - name: Deploy website files to the test folder
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
@@ -59,7 +39,7 @@ jobs:
           protocol: ftps
           port: 21
           timeout: 180000
-          server-dir: /domains/marein.ee/public_html/test/
+          server-dir: test/
           exclude: |
             **/.git*
             **/.git*/**
